@@ -40,6 +40,29 @@ func TestParseProfileReadsModeAndBlocks(t *testing.T) {
 	}
 }
 
+// Two test binaries under -coverpkg=./... each write every block.
+func TestParseProfileMergesBlocksRepeatedByOtherTestBinaries(t *testing.T) {
+	t.Parallel()
+
+	profile := mustParse(t, `mode: atomic
+app/a.go:1.1,2.2 3 0
+app/b.go:1.1,2.2 1 0
+app/a.go:1.1,2.2 3 4
+app/b.go:1.1,2.2 1 0
+`)
+
+	if len(profile.Blocks) != 2 {
+		t.Fatalf("parsed %d blocks, want 2", len(profile.Blocks))
+	}
+	if got := profile.Blocks[0].Count; got != 4 {
+		t.Errorf("merged count = %d, want 4", got)
+	}
+	summary := profile.Summarize()
+	if summary.CoveredStatements != 3 || summary.TotalStatements != 4 {
+		t.Errorf("covered/total = %d/%d, want 3/4", summary.CoveredStatements, summary.TotalStatements)
+	}
+}
+
 func TestParseProfileRejectsMissingModeHeader(t *testing.T) {
 	t.Parallel()
 

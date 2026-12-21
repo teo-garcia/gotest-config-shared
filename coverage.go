@@ -34,12 +34,17 @@ type Profile struct {
 }
 
 // ParseProfile reads a coverage profile in the standard Go format.
+//
+// Repeated blocks are merged into one and their counts added. With
+// `-coverpkg=./...` every test binary writes its own copy of every block, so
+// counting the copies separately would report a fraction of the real coverage.
 func ParseProfile(r io.Reader) (*Profile, error) {
 	scanner := bufio.NewScanner(r)
 	// Coverage lines are short, but generated files can produce long paths.
 	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 
 	profile := &Profile{}
+	seen := map[Block]int{}
 	lineNo := 0
 	for scanner.Scan() {
 		lineNo++
@@ -55,6 +60,13 @@ func ParseProfile(r io.Reader) (*Profile, error) {
 		if err != nil {
 			return nil, fmt.Errorf("profile line %d: %w", lineNo, err)
 		}
+		key := block
+		key.Count = 0
+		if i, ok := seen[key]; ok {
+			profile.Blocks[i].Count += block.Count
+			continue
+		}
+		seen[key] = len(profile.Blocks)
 		profile.Blocks = append(profile.Blocks, block)
 	}
 	if err := scanner.Err(); err != nil {
