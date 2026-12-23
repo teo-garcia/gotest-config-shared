@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>teo-garcia/templates//renovate/active"],
+  "extends": ["github>teo-garcia/stack//renovate/active"],
   "packageRules": [
     {
       "description": "golangci-lint is pinned in the Makefile and CI; bumping it can change lint output, so it needs review.",
